@@ -65,6 +65,31 @@ st.markdown("""
     margin-top: 40px;
 }
 
+/* Hide toolbar where supported; keep sidebar toggle accessible. */
+[data-testid="stToolbarActions"], [data-testid="stAppToolbar"] [data-testid="stToolbarActions"], #MainMenu, .stDeployButton {
+    display: none !important;
+}
+/* Style only dashboard buttons, not calculator controls. */
+.st-key-dashboard_cards div[data-testid="stButton"] > button {
+    width: 100%;
+    min-height: 145px;
+    border-radius: 12px;
+    background: white;
+    color: #183047;
+    border: 1px solid #D5E2EB;
+    padding: 20px;
+    text-align: left;
+    transition: background-color .2s, border-color .2s, box-shadow .2s;
+}
+.st-key-dashboard_cards div[data-testid="stButton"] > button:not(:disabled):hover {
+    background: #E0F2F1;
+    border-color: #007F85;
+    color: #007F85;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+}
+.st-key-dashboard_cards div[data-testid="stButton"] > button:disabled {
+    opacity: .65;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -88,7 +113,13 @@ st.markdown("""
 
 st.sidebar.title("⚗ Pharma AI Studio")
 
-st.sidebar.caption("Version 1.0")
+st.sidebar.caption("Version 2.0")
+
+if "active_module" not in st.session_state:
+    st.session_state.active_module = "Dashboard"
+
+def open_module(module_name):
+    st.session_state.active_module = module_name
 
 menu = st.sidebar.radio(
     "Select a module",
@@ -101,7 +132,8 @@ menu = st.sidebar.radio(
         "FTIR Spectra Generator",
         "Dissolution Analyzer",
         "About"
-    ]
+    ],
+    key="active_module"
 )
 
 st.sidebar.divider()
@@ -132,7 +164,8 @@ def download_graph(fig, filename):
         label="Download HD Graph",
         data=buffer.getvalue(),
         file_name=filename,
-        mime="image/jpeg"
+        mime="image/jpeg",
+        on_click="ignore"
     )
 
 # ==========================================
@@ -140,74 +173,35 @@ def download_graph(fig, filename):
 # ==========================================
 
 if menu == "Dashboard":
-
     st.header("Pharmaceutical Workspace")
-
-    st.write(
-        "Welcome to Pharma AI Studio. "
-        "Select a module from the sidebar."
-    )
+    st.write("Click any available module below to get started.")
 
     tools = [
-        (
-            "🧪 Concentration Calculator",
-            "Calculate percentage concentration."
-        ),
-        (
-            "💧 Dilution Calculator",
-            "Calculate dilution using C1V1 = C2V2."
-        ),
-        (
-            "⚖ BMI Calculator",
-            "Calculate body mass index."
-        ),
-        (
-            "📈 UV Calibration Curve",
-            "Regression equation and R-squared."
-        ),
-        (
-            "📊 FTIR Spectra Generator",
-            "Generate illustrative FTIR spectra."
-        ),
-        (
-            "💊 Dissolution Analyzer",
-            "Analyze percentage drug release."
-        ),
-        (
-            "🧬 Molecular Viewer",
-            "Coming in a future version."
-        ),
-        (
-            "🎬 Educational Video Maker",
-            "Coming in a future version."
-        ),
-        (
-            "🤖 AI Research Assistant",
-            "Coming in a future version."
-        )
+        ("🧪 Concentration Calculator", "Calculate percentage concentration.", "Concentration Calculator"),
+        ("💧 Dilution Calculator", "Calculate dilution using C1V1 = C2V2.", "Dilution Calculator"),
+        ("⚖ BMI Calculator", "Calculate body mass index.", "BMI Calculator"),
+        ("📈 UV Calibration Curve", "Regression equation and R-squared.", "UV Calibration Curve"),
+        ("📊 FTIR Spectra Generator", "Generate illustrative FTIR spectra.", "FTIR Spectra Generator"),
+        ("💊 Dissolution Analyzer", "Analyze percentage drug release.", "Dissolution Analyzer"),
+        ("🧬 Molecular Viewer", "Coming in a future version.", None),
+        ("🎬 Educational Video Maker", "Coming in a future version.", None),
+        ("🤖 AI Research Assistant", "Coming in a future version.", None),
     ]
 
-    for i in range(0, len(tools), 3):
-
-        columns = st.columns(3)
-
-        for col, item in zip(
-            columns, tools[i:i+3]
-        ):
-
-            with col:
-
-                st.markdown(
-                    f"""
-                    <div class="tool-card">
-                        <h3>{item[0]}</h3>
-                        <p>{item[1]}</p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-        st.write("")
+    with st.container(key="dashboard_cards"):
+        for i in range(0, len(tools), 3):
+            columns = st.columns(3)
+            for j, (col, tool) in enumerate(zip(columns, tools[i:i+3])):
+                title, description, module = tool
+                with col:
+                    st.button(
+                        f"**{title}**\n\n{description}",
+                        key=f"dashboard_card_{i+j}",
+                        use_container_width=True,
+                        disabled=module is None,
+                        on_click=open_module if module else None,
+                        args=(module,) if module else (),
+                    )
 
 # ==========================================
 # MODULE 2: CONCENTRATION CALCULATOR
@@ -692,7 +686,7 @@ elif menu == "About":
     st.markdown("""
     ### Developed by Dr. Anwar Shaikh
 
-    **Pharma AI Studio Version 1.0**
+    **Pharma AI Studio Version 2.0**
 
     An integrated software platform for:
 
